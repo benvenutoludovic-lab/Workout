@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<title>Workout</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0D0D0F;
+    --surface:#17171A;
+    --surface2:#1F1F24;
+    --border:#2A2A30;
+    --accent:#C8F135;
+    --accent2:#3DE8A0;
+    --amber:#F5A623;
+    --purple:#A78BFA;
+    --blue:#60A5FA;
+    --red:#F87171;
+    --text:#F2F2F0;
+    --text2:#8E8E96;
+    --text3:#5A5A62;
+    --r:14px;
+    --r-sm:8px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;overflow:hidden}
+  #root{height:100%;display:flex;flex-direction:column;padding-top:var(--safe-top)}
+
+  /* ── SCREENS ── */
+  .screen{display:none;flex:1;overflow:hidden;flex-direction:column}
+  .screen.active{display:flex}
+
+  /* ── NAV ── */
+  nav{flex-shrink:0;padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+  .nav-title{font-size:22px;font-weight:700;letter-spacing:-.5px}
+  .nav-sub{font-size:13px;color:var(--text2);margin-top:2px}
+  .nav-badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2)}
+
+  /* ── SCROLL ── */
+  .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 120px}
+
+  /* ── PHASE HEADER ── */
+  .phase-hdr{display:flex;align-items:center;justify-content:space-between;padding:20px 0 8px}
+  .phase-hdr h2{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+  .phase-dur{font-size:11px;color:var(--text3)}
+
+  /* ── EXERCISE CARD ── */
+  .ex-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;align-items:flex-start;gap:12px;margin-bottom:8px;transition:opacity .2s,border-color .2s;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .ex-card.done{opacity:.35;border-color:transparent}
+  .ex-card:active{background:var(--surface2)}
+  .badge{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+  .b-gray{background:#2A2A30;color:#888}
+  .b-purple{background:#2D2057;color:var(--purple)}
+  .b-teal{background:#0D3325;color:var(--accent2)}
+  .b-amber{background:#3A2500;color:var(--amber)}
+  .b-blue{background:#0D2040;color:var(--blue)}
+  .ex-body{flex:1;min-width:0}
+  .ex-name{font-size:14px;font-weight:600;color:var(--text);line-height:1.3}
+  .ex-detail{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4}
+  .ex-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+  .ex-time{font-size:11px;color:var(--text3)}
+  .check{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);background:transparent;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+  .check.on{background:var(--accent2);border-color:var(--accent2)}
+  .check svg{opacity:0;transition:opacity .2s}
+  .check.on svg{opacity:1}
+
+  /* ── TIMER BUTTON ── */
+  .timer-btn{margin-top:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 12px;font-size:12px;color:var(--accent);cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;justify-content:center;transition:background .15s}
+  .timer-btn:active{background:#1a2a00}
+  .timer-btn svg{flex-shrink:0}
+
+  /* ── PROGRESS ── */
+  .prog-wrap{flex-shrink:0;padding:0 16px 8px}
+  .prog-bar-bg{height:3px;background:var(--border);border-radius:2px}
+  .prog-bar-fill{height:3px;background:var(--accent2);border-radius:2px;transition:width .3s}
+  .prog-info{display:flex;justify-content:space-between;margin-bottom:6px}
+  .prog-label{font-size:12px;color:var(--text2)}
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+  .sum-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+  .sum-val{font-size:20px;font-weight:700;margin-top:4px}
+
+  /* ── TIPS ── */
+  .tip-box{background:var(--surface);border-left:3px solid var(--accent2);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:12px 14px;font-size:13px;color:var(--text2);line-height:1.5;margin-top:8px}
+  .tip-box strong{color:var(--text)}
+
+  /* ── SUPERSET GUIDE ── */
+  .superset-guide{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:8px}
+  .superset-guide h3{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px;letter-spacing:.04em}
+  .flow-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--text2)}
+  .flow-step{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:11px;font-weight:500;white-space:nowrap}
+  .flow-arrow{color:var(--text3);font-size:14px}
+
+  /* ── TIMER MODAL ── */
+  #timer-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  #timer-modal.open{display:flex}
+  .timer-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:32px 28px;width:100%;max-width:340px;text-align:center}
+  .timer-label{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin-bottom:8px}
+  .timer-big{font-size:72px;font-weight:800;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums;transition:color .2s}
+  .timer-big.warn{color:var(--amber)}
+  .timer-big.go{color:var(--accent)}
+  .timer-sub{font-size:14px;color:var(--text2);margin-top:8px;min-height:20px}
+  .timer-ring-wrap{position:relative;width:180px;height:180px;margin:20px auto}
+  .timer-ring{transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:var(--border);stroke-width:8}
+  .ring-fill{fill:none;stroke:var(--accent2);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .2s}
+  .ring-fill.warn{stroke:var(--amber)}
+  .ring-fill.go{stroke:var(--accent)}
+  .ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .timer-controls{display:flex;gap:12px;margin-top:24px}
+  .t-btn{flex:1;padding:14px;border-radius:var(--r);border:none;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s}
+  .t-btn:active{opacity:.7}
+  .t-btn-primary{background:var(--accent);color:#000}
+  .t-btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .t-btn-close{background:var(--surface2);color:var(--red);border:1px solid var(--border)}
+
+  /* ── TABATA MODAL ── */
+  #tabata-modal{position:fixed;inset:0;background:var(--bg);z-index:200;display:none;flex-direction:column;align-items:stretch;padding-top:var(--safe-top)}
+  #tabata-modal.open{display:flex}
+  .tab-header{padding:20px 20px 12px;display:flex;align-items:center;gap:14px}
+  .tab-back{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--text);cursor:pointer}
+  .tab-title{font-size:18px;font-weight:700}
+  .tab-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:20px}
+  .tab-phase{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 18px;border-radius:20px;transition:background .3s,color .3s}
+  .tab-phase.effort{background:#1a2a00;color:var(--accent)}
+  .tab-phase.rest{background:#3A2500;color:var(--amber)}
+  .tab-phase.done-phase{background:#0D3325;color:var(--accent2)}
+  .tab-round{font-size:15px;color:var(--text2);font-weight:500}
+  .tab-ring-wrap{position:relative;width:220px;height:220px}
+  .tab-ring{transform:rotate(-90deg)}
+  .tab-ring-bg{fill:none;stroke:var(--border);stroke-width:10}
+  .tab-ring-fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .3s}
+  .tab-ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .tab-big{font-size:80px;font-weight:800;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums}
+  .tab-next{font-size:13px;color:var(--text3);margin-top:2px}
+  .tab-controls{display:flex;gap:12px;width:100%}
+  .tab-btn{flex:1;padding:16px;border-radius:var(--r);border:none;font-size:15px;font-weight:600;cursor:pointer}
+  .tab-btn-start{background:var(--accent);color:#000}
+  .tab-btn-pause{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .tab-btn-reset{background:var(--surface2);color:var(--red);border:1px solid var(--border)}
+  .tab-done-msg{text-align:center}
+  .tab-done-msg h2{font-size:28px;font-weight:800;color:var(--accent2);margin-bottom:8px}
+  .tab-done-msg p{font-size:15px;color:var(--text2)}
+  .tab-progress-dots{display:flex;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:background .3s}
+  .dot.done{background:var(--accent2)}
+  .dot.active{background:var(--accent)}
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- ═══════════════════════════════════
+     HOME SCREEN
+════════════════════════════════════ -->
+<div class="screen active" id="screen-home">
+  <nav>
+    <div>
+      <div class="nav-title">Workout 💪</div>
+      <div class="nav-sub">Full body · 3× par semaine</div>
+    </div>
+    <div class="nav-badge" id="home-badge">0 / 13</div>
+  </nav>
+
+  <div class="prog-wrap">
+    <div class="prog-info">
+      <span class="prog-label" id="home-prog-label">Pas encore commencé</span>
+      <span class="prog-label" id="home-prog-pct">0%</span>
+    </div>
+    <div class="prog-bar-bg"><div class="prog-bar-fill" id="home-prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="scroll">
+    <div class="summary-grid">
+      <div class="sum-card"><div class="sum-label">Durée</div><div class="sum-val" style="color:var(--accent)">~35 min</div></div>
+      <div class="sum-card"><div class="sum-label">Objectif</div><div class="sum-val" style="font-size:15px;color:var(--accent2)">Force + sèche</div></div>
+      <div class="sum-card"><div class="sum-label">Niveau</div><div class="sum-val" style="font-size:15px;color:var(--purple)">Intermédiaire</div></div>
+      <div class="sum-card"><div class="sum-label">Lieu</div><div class="sum-val" style="font-size:15px;color:var(--blue)">Jardin 🌿</div></div>
+    </div>
+
+    <!-- ÉCHAUFFEMENT -->
+    <div class="phase-hdr"><h2>① Échauffement</h2><span class="phase-dur">~7 min</span></div>
+
+    <div class="ex-card" onclick="toggleEx(0)">
+      <div class="badge b-gray">W1</div>
+      <div class="ex-body">
+        <div class="ex-name">Mobilisation articulaire</div>
+        <div class="ex-detail">Nuque → épaules → hanches → chevilles · 5 rotations / articulation · Mouvement lent</div>
+        <button class="timer-btn" onclick="openTimer(event,60,'Mobilisation')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Lancer 1 min
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">1 min</span>
+        <div class="check" id="chk0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(1)">
+      <div class="badge b-blue">P1</div>
+      <div class="ex-body">
+        <div class="ex-name">Pompes inclinées</div>
+        <div class="ex-detail">10 reps · Mains sur un rebord ou banc · Tempo contrôlé · Pas d'échec</div>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">~40 sec</span>
+        <div class="check" id="chk1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(2)">
+      <div class="badge b-blue">P2</div>
+      <div class="ex-body">
+        <div class="ex-name">Pompes standard</div>
+        <div class="ex-detail">10 reps · Tempo 2-0-1 · Gainage actif</div>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">~40 sec</span>
+        <div class="check" id="chk2"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(3)">
+      <div class="badge b-blue">P3</div>
+      <div class="ex-body">
+        <div class="ex-name">Pompes déclinées</div>
+        <div class="ex-detail">8 reps · Pieds sur banc ou marche · Charge accrue épaules + haut pecto</div>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">~40 sec</span>
+        <div class="check" id="chk3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(4)">
+      <div class="badge b-gray">W2</div>
+      <div class="ex-body">
+        <div class="ex-name">Jumping jacks</div>
+        <div class="ex-detail">2 × 30 sec · Monte la fréquence cardiaque</div>
+        <button class="timer-btn" onclick="openTimer(event,60,'Jumping jacks')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Lancer 1 min
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">1 min</span>
+        <div class="check" id="chk4"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <!-- BLOC FORCE -->
+    <div class="phase-hdr"><h2>② Bloc force — supersets</h2><span class="phase-dur">~20 min</span></div>
+
+    <div class="superset-guide">
+      <h3>💡 Comment lire les supersets ?</h3>
+      <div class="flow-row">
+        <span class="flow-step">A1 · exécuter</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">60 sec repos</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">A2 · exécuter</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">90 sec repos</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">retour A1</span>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(5)">
+      <div class="badge b-purple">A1</div>
+      <div class="ex-body">
+        <div class="ex-name">Tractions prise large pronation</div>
+        <div class="ex-detail">4 séries × 5–8 reps · puis 60 sec repos → A2</div>
+        <button class="timer-btn" onclick="openTimer(event,60,'Repos A1 → A2')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Repos 60 sec
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">~6 min</span>
+        <div class="check" id="chk5"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(6)">
+      <div class="badge b-purple">A2</div>
+      <div class="ex-body">
+        <div class="ex-name">Dips (ou pompes lestées)</div>
+        <div class="ex-detail">4 séries × 8–12 reps · puis 90 sec repos → retour A1</div>
+        <button class="timer-btn" onclick="openTimer(event,90,'Repos A2 → A1')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Repos 90 sec
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">inclus</span>
+        <div class="check" id="chk6"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(7)">
+      <div class="badge b-teal">B1</div>
+      <div class="ex-body">
+        <div class="ex-name">Squat bulgare</div>
+        <div class="ex-detail">3 séries × 8–10 reps / jambe · puis 60 sec repos → B2</div>
+        <button class="timer-btn" onclick="openTimer(event,60,'Repos B1 → B2')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Repos 60 sec
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">~7 min</span>
+        <div class="check" id="chk7"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(8)">
+      <div class="badge b-teal">B2</div>
+      <div class="ex-body">
+        <div class="ex-name">Hip thrust lesté</div>
+        <div class="ex-detail">3 séries × 10–12 reps · puis 90 sec repos → retour B1</div>
+        <button class="timer-btn" onclick="openTimer(event,90,'Repos B2 → B1')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Repos 90 sec
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">inclus</span>
+        <div class="check" id="chk8"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(9)">
+      <div class="badge b-purple">C1</div>
+      <div class="ex-body">
+        <div class="ex-name">Développé militaire</div>
+        <div class="ex-detail">3 séries × 8–10 reps · puis 60 sec repos → C2</div>
+        <button class="timer-btn" onclick="openTimer(event,60,'Repos C1 → C2')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Repos 60 sec
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">~6 min</span>
+        <div class="check" id="chk9"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="ex-card" onclick="toggleEx(10)">
+      <div class="badge b-teal">C2</div>
+      <div class="ex-body">
+        <div class="ex-name">Planche + mountain climbers lents</div>
+        <div class="ex-detail">3 séries × 30 sec · puis 90 sec repos → retour C1</div>
+        <button class="timer-btn" onclick="openTimer(event,30,'Planche active')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Timer 30 sec
+        </button>
+        <button class="timer-btn" onclick="openTimer(event,90,'Repos C2 → C1')" style="margin-top:6px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Repos 90 sec
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">inclus</span>
+        <div class="check" id="chk10"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <!-- FINISHER -->
+    <div class="phase-hdr"><h2>③ Finisher métabolique</h2><span class="phase-dur">5 min</span></div>
+
+    <div class="ex-card" onclick="toggleEx(11)">
+      <div class="badge b-amber">F</div>
+      <div class="ex-body">
+        <div class="ex-name">Burpees ou Devil press</div>
+        <div class="ex-detail">5 rounds · 30 sec effort / 30 sec repos · Intensité maximale</div>
+        <button class="timer-btn" onclick="openTabata(event)" style="background:#1a2a00;border-color:var(--accent)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Lancer le Tabata 5 rounds
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">5 min</span>
+        <div class="check" id="chk11"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <!-- RETOUR AU CALME -->
+    <div class="phase-hdr"><h2>④ Retour au calme</h2><span class="phase-dur">1 min</span></div>
+
+    <div class="ex-card" onclick="toggleEx(12)">
+      <div class="badge b-gray">RC</div>
+      <div class="ex-body">
+        <div class="ex-name">Étirements statiques</div>
+        <div class="ex-detail">Ischio-jambiers · Pectoraux · Grand dorsal · Quadriceps · ~15 sec / groupe</div>
+        <button class="timer-btn" onclick="openTimer(event,60,'Retour au calme')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Timer 1 min
+        </button>
+      </div>
+      <div class="ex-right">
+        <span class="ex-time">1 min</span>
+        <div class="check" id="chk12"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <strong>Progression</strong> : ajoute 1–2 reps ou 2,5 kg par semaine sur les mouvements de force. Le finisher reste fixe — monte l'intensité, pas le volume.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     TIMER MODAL
+════════════════════════════════════ -->
+<div id="timer-modal">
+  <div class="timer-card">
+    <div class="timer-label" id="t-label">Repos</div>
+    <div class="timer-ring-wrap">
+      <svg class="timer-ring" width="180" height="180" viewBox="0 0 180 180">
+        <circle class="ring-bg" cx="90" cy="90" r="80"/>
+        <circle class="ring-fill" id="ring-fill" cx="90" cy="90" r="80" stroke-dasharray="502.65" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-inner">
+        <div class="timer-big" id="t-big">60</div>
+        <div class="timer-sub" id="t-sub"></div>
+      </div>
+    </div>
+    <div class="timer-controls">
+      <button class="t-btn t-btn-secondary" id="t-pause" onclick="pauseTimer()">Pause</button>
+      <button class="t-btn t-btn-primary" id="t-start" onclick="startTimer()">Démarrer</button>
+      <button class="t-btn t-btn-close" onclick="closeTimer()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     TABATA MODAL
+════════════════════════════════════ -->
+<div id="tabata-modal">
+  <div class="tab-header">
+    <button class="tab-back" onclick="closeTabata()">← Retour</button>
+    <div class="tab-title">Finisher Tabata</div>
+  </div>
+  <div class="tab-body" id="tab-body">
+    <div class="tab-progress-dots" id="tab-dots"></div>
+    <div class="tab-phase effort" id="tab-phase">PRÊT</div>
+    <div class="tab-round" id="tab-round">5 rounds · 30s effort / 30s repos</div>
+    <div class="tab-ring-wrap">
+      <svg class="tab-ring" width="220" height="220" viewBox="0 0 220 220">
+        <circle class="tab-ring-bg" cx="110" cy="110" r="100"/>
+        <circle class="tab-ring-fill" id="tab-ring" cx="110" cy="110" r="100" stroke-dasharray="628.3" stroke-dashoffset="0" stroke="var(--accent)"/>
+      </svg>
+      <div class="ring-inner">
+        <div class="tab-big" id="tab-big">30</div>
+        <div class="tab-next" id="tab-next">Burpees ou Devil press</div>
+      </div>
+    </div>
+    <div class="tab-controls">
+      <button class="tab-btn tab-btn-reset" id="tab-reset-btn" onclick="resetTabata()">Reset</button>
+      <button class="tab-btn tab-btn-start" id="tab-start-btn" onclick="toggleTabata()">Démarrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const TOTAL = 13;
+let checked = new Array(TOTAL).fill(false);
+
+function toggleEx(i) {
+  checked[i] = !checked[i];
+  document.getElementById('chk'+i).classList.toggle('on', checked[i]);
+  document.querySelector('#c'+(i)||'.ex-card').classList.toggle('done', checked[i]);
+  updateProgress();
+}
+
+// Fix: select cards properly
+document.querySelectorAll('.ex-card').forEach((card,i) => {
+  card.id = 'card-'+i;
+});
+const origToggle = window.toggleEx;
+window.toggleEx = function(i) {
+  checked[i] = !checked[i];
+  document.getElementById('chk'+i).classList.toggle('on', checked[i]);
+  document.getElementById('card-'+i).classList.toggle('done', checked[i]);
+  updateProgress();
+};
+
+function updateProgress() {
+  const n = checked.filter(Boolean).length;
+  const pct = Math.round(n/TOTAL*100);
+  document.getElementById('home-badge').textContent = n + ' / ' + TOTAL;
+  document.getElementById('home-prog-fill').style.width = pct + '%';
+  document.getElementById('home-prog-pct').textContent = pct + '%';
+  document.getElementById('home-prog-label').textContent = n === 0 ? 'Pas encore commencé' : n === TOTAL ? '✅ Séance terminée !' : 'En cours…';
+}
+
+// ── SIMPLE TIMER ──
+let timerInterval = null, timerTotal = 60, timerRemaining = 60, timerRunning = false;
+const CIRC = 502.65;
+
+function openTimer(e, secs, label) {
+  e.stopPropagation();
+  timerTotal = secs; timerRemaining = secs; timerRunning = false;
+  document.getElementById('t-label').textContent = label;
+  document.getElementById('t-big').textContent = secs;
+  document.getElementById('t-big').className = 'timer-big';
+  document.getElementById('t-sub').textContent = '';
+  document.getElementById('ring-fill').style.strokeDashoffset = '0';
+  document.getElementById('ring-fill').className = 'ring-fill';
+  document.getElementById('t-start').textContent = 'Démarrer';
+  document.getElementById('t-pause').style.display = 'none';
+  document.getElementById('timer-modal').classList.add('open');
+  clearInterval(timerInterval);
+}
+
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  document.getElementById('t-start').textContent = 'En cours…';
+  document.getElementById('t-start').style.opacity = '.5';
+  document.getElementById('t-pause').style.display = '';
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    const pct = timerRemaining / timerTotal;
+    document.getElementById('ring-fill').style.strokeDashoffset = CIRC * (1 - pct);
+    document.getElementById('t-big').textContent = timerRemaining;
+    if (timerRemaining <= 5) {
+      document.getElementById('t-big').className = 'timer-big warn';
+      document.getElementById('ring-fill').className = 'ring-fill warn';
+    }
+    if (timerRemaining <= 0) {
+      clearInterval(timerInterval); timerRunning = false;
+      document.getElementById('t-big').textContent = '✓';
+      document.getElementById('t-big').className = 'timer-big go';
+      document.getElementById('ring-fill').className = 'ring-fill go';
+      document.getElementById('t-sub').textContent = 'Terminé !';
+      document.getElementById('t-start').style.opacity = '1';
+      document.getElementById('t-pause').style.display = 'none';
+      try { if (navigator.vibrate) navigator.vibrate([200,100,200]); } catch(e){}
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  if (!timerRunning) return;
+  clearInterval(timerInterval); timerRunning = false;
+  document.getElementById('t-start').textContent = 'Reprendre';
+  document.getElementById('t-start').style.opacity = '1';
+  document.getElementById('t-pause').style.display = 'none';
+}
+
+function closeTimer() {
+  clearInterval(timerInterval); timerRunning = false;
+  document.getElementById('timer-modal').classList.remove('open');
+}
+
+// ── TABATA ──
+const TAB_ROUNDS = 5;
+const TAB_EFFORT = 30;
+const TAB_REST   = 30;
+const TAB_CIRC   = 628.3;
+
+let tabRound = 1, tabPhase = 'idle', tabSecs = TAB_EFFORT, tabRunning = false, tabInterval = null;
+
+function buildDots() {
+  const el = document.getElementById('tab-dots');
+  el.innerHTML = '';
+  for (let i = 1; i <= TAB_ROUNDS; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < tabRound ? ' done' : i === tabRound ? ' active' : '');
+    d.id = 'dot-'+i;
+    el.appendChild(d);
+  }
+}
+
+function openTabata(e) {
+  e.stopPropagation();
+  resetTabata();
+  document.getElementById('tabata-modal').classList.add('open');
+}
+
+function closeTabata() {
+  clearInterval(tabInterval); tabRunning = false;
+  document.getElementById('tabata-modal').classList.remove('open');
+}
+
+function resetTabata() {
+  clearInterval(tabInterval); tabRunning = false;
+  tabRound = 1; tabPhase = 'idle'; tabSecs = TAB_EFFORT;
+  renderTabata();
+  document.getElementById('tab-start-btn').textContent = 'Démarrer';
+  document.getElementById('tab-body').style.display = 'flex';
+}
+
+function renderTabata() {
+  buildDots();
+  const isEffort = tabPhase === 'effort';
+  const phaseEl = document.getElementById('tab-phase');
+  phaseEl.textContent = tabPhase === 'idle' ? 'PRÊT' : isEffort ? 'EFFORT 🔥' : 'REPOS 😮‍💨';
+  phaseEl.className = 'tab-phase ' + (tabPhase === 'idle' ? 'effort' : tabPhase);
+  document.getElementById('tab-round').textContent = 'Round ' + tabRound + ' / ' + TAB_ROUNDS;
+  document.getElementById('tab-big').textContent = tabSecs;
+  const total = isEffort ? TAB_EFFORT : TAB_REST;
+  const pct = tabSecs / total;
+  const strokeColor = isEffort ? 'var(--accent)' : 'var(--amber)';
+  document.getElementById('tab-ring').style.stroke = strokeColor;
+  document.getElementById('tab-ring').style.strokeDashoffset = TAB_CIRC * (1 - pct);
+  document.getElementById('tab-next').textContent = isEffort ? 'Repos dans ' + tabSecs + 's' : tabRound < TAB_ROUNDS ? 'Round ' + (tabRound+1) + ' dans ' + tabSecs + 's' : 'Dernier round !';
+}
+
+function toggleTabata() {
+  if (tabRunning) {
+    clearInterval(tabInterval); tabRunning = false;
+    document.getElementById('tab-start-btn').textContent = 'Reprendre';
+  } else {
+    if (tabPhase === 'idle') tabPhase = 'effort';
+    tabRunning = true;
+    document.getElementById('tab-start-btn').textContent = 'Pause';
+    tabInterval = setInterval(tickTabata, 1000);
+  }
+}
+
+function tickTabata() {
+  tabSecs--;
+  if (tabSecs < 0) {
+    try { if (navigator.vibrate) navigator.vibrate([150,50,150]); } catch(err){}
+    if (tabPhase === 'effort') {
+      tabPhase = 'rest'; tabSecs = TAB_REST;
+    } else {
+      tabRound++;
+      if (tabRound > TAB_ROUNDS) {
+        clearInterval(tabInterval); tabRunning = false;
+        document.getElementById('tab-phase').textContent = 'TERMINÉ 🎉';
+        document.getElementById('tab-phase').className = 'tab-phase done-phase';
+        document.getElementById('tab-big').textContent = '✓';
+        document.getElementById('tab-round').textContent = '5 rounds accomplis !';
+        document.getElementById('tab-next').textContent = 'Bravo 💪';
+        document.getElementById('tab-ring').style.stroke = 'var(--accent2)';
+        document.getElementById('tab-ring').style.strokeDashoffset = '0';
+        document.getElementById('tab-start-btn').textContent = 'Démarrer';
+        try { if (navigator.vibrate) navigator.vibrate([300,100,300,100,300]); } catch(err){}
+        return;
+      }
+      tabPhase = 'effort'; tabSecs = TAB_EFFORT;
+    }
+  }
+  renderTabata();
+}
+
+// init
+resetTabata();
+updateProgress();
+</script>
+</body>
+</html>
